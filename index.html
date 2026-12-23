@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#241735" />
+    <title>自用占卜</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="hero">
+        <p class="eyebrow">MOONLIT TAROT</p>
+        <h1>自用塔罗</h1>
+        <p class="hero-copy">把心里的问题交给牌面，听见此刻的提醒。</p>
+      </header>
+
+      <section id="setup-panel" class="panel active-panel" aria-labelledby="setup-title">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">STEP 01</p>
+            <h2 id="setup-title">先确定你想看的方向</h2>
+          </div>
+          <span class="step-mark">1 / 3</span>
+        </div>
+
+        <div class="spread-options" role="radiogroup" aria-label="选择牌阵">
+          <button class="spread-card selected" type="button" data-spread="time-flow" role="radio" aria-checked="true">
+            <span class="spread-icon">☽</span>
+            <span class="spread-name">时间流</span>
+            <span class="spread-description">过去 · 现在 · 未来</span>
+          </button>
+          <button class="spread-card" type="button" data-spread="advice" role="radio" aria-checked="false">
+            <span class="spread-icon">✦</span>
+            <span class="spread-name">行动建议</span>
+            <span class="spread-description">现状 · 阻碍 · 建议</span>
+          </button>
+        </div>
+
+        <div class="topic-row">
+          <label id="topic-label" class="question-label" for="topic-select">这次主要想看哪方面？</label>
+          <div id="topic-picker" class="topic-picker">
+            <button id="topic-picker-button" class="topic-picker-button" type="button" aria-labelledby="topic-label topic-picker-label" aria-haspopup="listbox" aria-expanded="false">
+              <span id="topic-picker-label">自动识别主题</span>
+              <span class="topic-picker-arrow" aria-hidden="true"></span>
+            </button>
+            <div id="topic-picker-menu" class="topic-picker-menu" role="listbox" aria-label="选择主题" hidden>
+              <button type="button" class="topic-option selected" role="option" aria-selected="true" data-topic="auto">自动识别主题</button>
+              <button type="button" class="topic-option" role="option" aria-selected="false" data-topic="general">综合问题</button>
+              <button type="button" class="topic-option" role="option" aria-selected="false" data-topic="love">感情关系</button>
+              <button type="button" class="topic-option" role="option" aria-selected="false" data-topic="work">工作 / 求职</button>
+              <button type="button" class="topic-option" role="option" aria-selected="false" data-topic="money">金钱与资源</button>
+              <button type="button" class="topic-option" role="option" aria-selected="false" data-topic="study">学习与成长</button>
+              <button type="button" class="topic-option" role="option" aria-selected="false" data-topic="choice">选择与决定</button>
+            </div>
+            <select id="topic-select" tabindex="-1" aria-hidden="true">
+              <option value="auto">自动识别主题</option>
+              <option value="general">综合问题</option>
+              <option value="love">感情关系</option>
+              <option value="work">工作 / 求职</option>
+              <option value="money">金钱与资源</option>
+              <option value="study">学习与成长</option>
+              <option value="choice">选择与决定</option>
+            </select>
+          </div>
+          <p id="topic-detection" class="topic-detection" role="status">输入问题后会自动识别主题。</p>
+          <button id="restore-auto-topic" class="text-button topic-reset" type="button" hidden>恢复自动识别</button>
+        </div>
+
+        <label class="question-label" for="question-input">你现在最想问什么？</label>
+        <textarea id="question-input" maxlength="240" rows="4" placeholder="例如：我最近是否适合寻找新的工作机会？"></textarea>
+        <div class="field-footer"><span>问题越具体，越容易找到与你有关的提醒。</span><span id="question-count">0 / 240</span></div>
+
+        <button id="start-button" class="primary-button" type="button">开始洗牌 <span>→</span></button>
+        <p class="form-hint" id="setup-message" role="status"></p>
+        <button id="history-button" class="text-button history-button" type="button">查看占卜记录 <span id="history-count"></span></button>
+      </section>
+
+      <section id="history-panel" class="panel" aria-labelledby="history-title" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">LOCAL MEMORY</p>
+            <h2 id="history-title">过去的占卜</h2>
+          </div>
+          <span class="step-mark">本机保存</span>
+        </div>
+        <div id="history-list" class="history-list"></div>
+        <button id="close-history-button" class="text-button" type="button">返回开始页</button>
+      </section>
+
+      <section id="draw-panel" class="panel" aria-labelledby="draw-title" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">STEP 02</p>
+            <h2 id="draw-title">凭直觉选择三张牌</h2>
+          </div>
+          <span class="step-mark">2 / 3</span>
+        </div>
+        <p class="draw-instruction">让视线停留在牌面上，点击你最有感觉的那一张。</p>
+        <div id="draw-progress" class="draw-progress" aria-live="polite">已选择 0 / 3</div>
+        <div id="card-grid" class="card-grid" aria-label="待选择的牌"></div>
+        <button id="reset-draw-button" class="text-button" type="button">重新洗牌</button>
+      </section>
+
+      <section id="result-panel" class="panel result-panel" aria-labelledby="result-title" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">STEP 03</p>
+            <h2 id="result-title">牌面给你的提醒</h2>
+          </div>
+          <span class="step-mark">3 / 3</span>
+        </div>
+        <div class="question-echo">
+          <span>你的问题</span>
+          <p id="result-question"></p>
+        </div>
+        <div id="result-context" class="reading-context"></div>
+        <div id="reading-list" class="reading-list"></div>
+        <div class="summary-block">
+          <p class="summary-label">整体解读</p>
+          <p id="result-synthesis"></p>
+        </div>
+        <div class="advice-block">
+          <p class="summary-label">可以带走的建议</p>
+          <p id="result-advice"></p>
+        </div>
+        <p class="result-note">塔罗适合用来整理感受与思路，最终的选择仍然掌握在你手中。</p>
+        <button id="again-button" class="primary-button" type="button">再占卜一次 <span>↻</span></button>
+      </section>
+
+      <footer>个人使用原型 · 牌面解读用于自我反思</footer>
+    </main>
+
+    <script src="cards.js"></script>
+    <script src="interpreter.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
