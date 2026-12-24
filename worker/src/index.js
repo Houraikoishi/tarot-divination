@@ -85,7 +85,15 @@ export default {
     const raw = response?.response || response?.result?.response || '';
     let parsed;
     try {
-      parsed = JSON.parse(String(raw).replace(/^```json\s*|```$/g, '').trim());
+      const cleaned = String(raw)
+        .replace(/<think>[\s\S]*?<\/think>/gi, '')
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+      const jsonStart = cleaned.indexOf('{');
+      const jsonEnd = cleaned.lastIndexOf('}');
+      if (jsonStart < 0 || jsonEnd <= jsonStart) throw new Error('响应中没有找到完整 JSON 对象');
+      parsed = JSON.parse(cleaned.slice(jsonStart, jsonEnd + 1));
     } catch (error) {
       console.error('AI_RESPONSE_PARSE_FAILED', {
         message: error?.message || String(error),
