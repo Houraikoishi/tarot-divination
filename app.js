@@ -183,7 +183,7 @@
     renderDrawGrid();
     const spread = window.TarotInterpreter.spreads[state.spreadId];
     document.querySelector('#draw-title').textContent = `凭直觉选择 ${spread.positions.length} 张牌`;
-    document.querySelector('.draw-instruction').textContent = `${spread.name}：${spread.description || '让视线停留在牌面上，点击你最有感觉的那一张。'}`;
+    document.querySelector('.draw-instruction').textContent = `${spread.name}：从洗好的 78 张牌中选出 ${spread.positions.length} 张，选择顺序会对应牌阵位置。`;
     cardGrid.classList.remove('is-shuffling');
     void cardGrid.offsetWidth;
     cardGrid.classList.add('is-shuffling');
@@ -191,23 +191,25 @@
   }
 
   function renderDrawGrid() {
-    const slots = window.TarotInterpreter.spreads[state.spreadId].positions.length;
+    const cardCount = window.TarotInterpreter.spreads[state.spreadId].positions.length;
     cardGrid.innerHTML = '';
-    drawProgress.textContent = `已选择 ${state.drawnCards.length} / ${slots}`;
-    for (let index = 0; index < slots; index += 1) {
+    drawProgress.textContent = `已选择 ${state.drawnCards.length} / ${cardCount}`;
+    for (let index = 0; index < state.deck.length; index += 1) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'card-slot';
-      button.setAttribute('aria-label', `选择第 ${index + 1} 张牌`);
       const selection = state.drawnSlots[index];
       if (selection) {
         const card = selection.card;
         button.classList.add('revealed');
+        if (selection.order === state.drawnCards.length - 1) button.classList.add('just-revealed');
         if (card.direction === '逆位') button.classList.add('reversed');
         button.disabled = true;
         const position = window.TarotInterpreter.spreads[state.spreadId].positions[selection.order];
+        button.setAttribute('aria-label', `已选为${position.name}：${card.name}，${card.direction}`);
         button.innerHTML = `<span class="revealed-face"><img class="card-image" src="${card.image}" alt="${card.name}"><span class="revealed-symbol">${card.symbol}</span><span class="revealed-name">${card.name}</span><span class="revealed-position">${position.name}</span></span><span class="revealed-direction">${card.direction}</span>`;
       } else {
+        button.setAttribute('aria-label', `第 ${index + 1} 个牌背`);
         button.innerHTML = '<img class="card-back" src="assets/cards/Cover.jpg" alt="塔罗牌背面">';
         button.addEventListener('click', () => drawCard(index));
       }
@@ -218,7 +220,7 @@
   function drawCard(slotIndex) {
     const cardCount = window.TarotInterpreter.spreads[state.spreadId].positions.length;
     if (state.drawnCards.length >= cardCount || state.drawnSlots[slotIndex]) return;
-    const source = state.deck.shift();
+    const source = state.deck[slotIndex];
     if (!source) return;
     const card = { ...source, direction: randomInt(2) === 0 ? '正位' : '逆位' };
     state.drawnCards.push(card);
@@ -235,6 +237,7 @@
     document.querySelector('#result-context').textContent = `${meta.topicName || result.topicName} · ${meta.spreadName || result.spreadName}`;
     const readingList = document.querySelector('#reading-list');
     readingList.innerHTML = '';
+    readingList.classList.toggle('is-compact', cards.length > 3);
     result.cardReadings.forEach((reading, index) => {
       const sourceCard = cards[index];
       const card = document.createElement('article');
@@ -317,9 +320,11 @@
     renderResult(record.result, record.question, record.cards, record);
   }
 
-  document.querySelectorAll('.spread-card').forEach((button) => {
+  const spreadOptions = document.querySelector('#spread-options');
+  const spreadCards = [...document.querySelectorAll('.spread-card')];
+  spreadCards.forEach((button) => {
     button.addEventListener('click', () => {
-      document.querySelectorAll('.spread-card').forEach((item) => {
+      spreadCards.forEach((item) => {
         const selected = item === button;
         item.classList.toggle('selected', selected);
         item.setAttribute('aria-checked', String(selected));
@@ -327,6 +332,26 @@
       state.spreadId = button.dataset.spread;
     });
   });
+
+  function updateSpreadNavigation() {
+    const previousButton = document.querySelector('#spread-prev');
+    const nextButton = document.querySelector('#spread-next');
+    const maxScroll = spreadOptions.scrollWidth - spreadOptions.clientWidth;
+    previousButton.disabled = spreadOptions.scrollLeft <= 1;
+    nextButton.disabled = spreadOptions.scrollLeft >= maxScroll - 1;
+  }
+
+  function moveSpreadOptions(direction) {
+    const firstCard = spreadCards[0];
+    const step = firstCard ? firstCard.getBoundingClientRect().width + 10 : 200;
+    spreadOptions.scrollBy({ left: direction * step, behavior: 'smooth' });
+  }
+
+  document.querySelector('#spread-prev').addEventListener('click', () => moveSpreadOptions(-1));
+  document.querySelector('#spread-next').addEventListener('click', () => moveSpreadOptions(1));
+  spreadOptions.addEventListener('scroll', updateSpreadNavigation, { passive: true });
+  window.addEventListener('resize', updateSpreadNavigation);
+  updateSpreadNavigation();
 
   topicPickerButton.addEventListener('click', () => {
     const willOpen = topicPickerMenu.hidden;

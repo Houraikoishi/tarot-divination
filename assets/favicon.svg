@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="月影塔罗图标">
+  <rect width="64" height="64" rx="14" fill="#241735"/>
+  <circle cx="30" cy="30" r="18" fill="#f0c98e"/>
+  <circle cx="39" cy="23" r="18" fill="#241735"/>
+  <path d="M47 13l1.8 4.2L53 19l-4.2 1.8L47 25l-1.8-4.2L41 19l4.2-1.8L47 13z" fill="#d9b8ff"/>
+  <circle cx="17" cy="45" r="2" fill="#d9b8ff"/>
+  <circle cx="50" cy="43" r="1.5" fill="#f0c98e"/>
+</svg>
