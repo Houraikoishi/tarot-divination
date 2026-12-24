@@ -1,4 +1,4 @@
-const MODEL = '@cf/qwen/qwen3-30b-a3b-fp8';
+const MODEL = '@cf/qwen/qwen3.8-27b';
 const MAX_DAILY_CALLS_PER_INSTANCE = 5;
 const MAX_QUESTION_LENGTH = 240;
 const MAX_OUTPUT_TOKENS = 1200;
