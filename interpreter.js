@@ -1,7 +1,15 @@
 (function () {
   const spreads = {
+    daily: {
+      name: '每日一牌',
+      description: '今日主题 · 今日提醒',
+      positions: [
+        { name: '今日提醒', focus: '今天最值得留意的能量与方向' }
+      ]
+    },
     'time-flow': {
       name: '时间流',
+      description: '过去 · 现在 · 未来',
       positions: [
         { name: '过去', focus: '已经发生的影响与经验' },
         { name: '现在', focus: '当前的状态与核心课题' },
@@ -10,10 +18,84 @@
     },
     advice: {
       name: '行动建议',
+      description: '现状 · 阻碍 · 建议',
       positions: [
         { name: '现状', focus: '此刻最需要看清的局面' },
         { name: '阻碍', focus: '正在消耗你或限制你的因素' },
         { name: '建议', focus: '可以尝试采取的方向' }
+      ]
+    },
+    choice: {
+      name: '二选一',
+      description: '选项 A · 选项 B · 隐藏影响 · 内心倾向 · 综合建议',
+      positions: [
+        { name: '选项 A', focus: '选择 A 的发展倾向与代价' },
+        { name: '选项 B', focus: '选择 B 的发展倾向与代价' },
+        { name: '隐藏影响', focus: '容易被忽略的外部因素' },
+        { name: '内心倾向', focus: '你内在真实的偏好与顾虑' },
+        { name: '综合建议', focus: '结合前面信息后的选择提醒' }
+      ]
+    },
+    love: {
+      name: '感情关系',
+      description: '我的状态 · 对方状态 · 关系现状 · 阻碍 · 发展趋势',
+      positions: [
+        { name: '我的状态', focus: '你在这段关系中的感受与需求' },
+        { name: '对方状态', focus: '对方可能呈现的态度与互动方式' },
+        { name: '关系现状', focus: '你们之间目前的连接与张力' },
+        { name: '主要阻碍', focus: '影响关系发展的因素' },
+        { name: '发展趋势', focus: '在保持当前方向下关系的可能走向' }
+      ]
+    },
+    work: {
+      name: '工作 / 求职',
+      description: '当前状态 · 优势 · 阻碍 · 机会 · 行动建议',
+      positions: [
+        { name: '当前状态', focus: '你目前的工作或求职处境' },
+        { name: '个人优势', focus: '你可以依靠的能力与资源' },
+        { name: '主要阻碍', focus: '影响推进的现实或心理因素' },
+        { name: '外部机会', focus: '环境中可以争取的机会与信号' },
+        { name: '行动建议', focus: '下一步最适合采取的行动' }
+      ]
+    },
+    monthly: {
+      name: '月度趋势',
+      description: '月度主题 · 机会 · 阻碍 · 重点 · 建议',
+      positions: [
+        { name: '月度主题', focus: '这个月的总体能量与主线' },
+        { name: '可把握的机会', focus: '这个月值得主动争取的方向' },
+        { name: '需要留意的阻碍', focus: '可能消耗你或拖慢进度的因素' },
+        { name: '本月重点', focus: '最值得投入注意力的一件事' },
+        { name: '月度建议', focus: '帮助你度过这个月的行动提醒' }
+      ]
+    },
+    horseshoe: {
+      name: '马蹄牌阵',
+      description: '过去 · 现在 · 未来 · 内在影响 · 外部影响 · 建议 · 结果',
+      positions: [
+        { name: '过去', focus: '已经形成的影响与背景' },
+        { name: '现在', focus: '眼前的真实状态' },
+        { name: '未来', focus: '当前方向可能带来的趋势' },
+        { name: '内在影响', focus: '你的情绪、信念或潜意识影响' },
+        { name: '外部影响', focus: '环境和他人带来的影响' },
+        { name: '建议', focus: '可以主动采取的方向' },
+        { name: '可能结果', focus: '综合当前信息的阶段性结果' }
+      ]
+    },
+    celtic: {
+      name: '凯尔特十字',
+      description: '核心 · 阻碍 · 基础 · 过去 · 目标 · 近期 · 自己 · 环境 · 希望 · 结果',
+      positions: [
+        { name: '核心', focus: '问题的核心状态' },
+        { name: '阻碍', focus: '正在交叉影响核心的阻力' },
+        { name: '基础', focus: '事情赖以形成的基础' },
+        { name: '过去', focus: '刚刚过去且仍在影响你的因素' },
+        { name: '目标', focus: '你有意识追求的方向' },
+        { name: '近期', focus: '接下来较近的趋势' },
+        { name: '自己', focus: '你对自己的看法与应对方式' },
+        { name: '环境', focus: '外界环境和他人态度' },
+        { name: '希望与担忧', focus: '你内心的期待与恐惧' },
+        { name: '结果', focus: '综合牌面后的阶段性走向' }
       ]
     }
   };
@@ -103,7 +185,7 @@
       synthesis += '正逆位交错，说明外部机会与内在顾虑同时存在，先处理最影响判断的那个顾虑会更有帮助。';
     }
 
-    const advice = `${topic.advice}${spread === spreads.advice ? '你不需要一次解决全部问题，先完成最小的一步即可。' : '保持主动，但不要为了立刻得到答案而忽略自己的节奏。'}`;
+    const advice = `${topic.advice}${cards.length > 3 ? '牌面信息较多，不必试图一次解决所有细节，先抓住最核心的提醒。' : '保持主动，但不要为了立刻得到答案而忽略自己的节奏。'}`;
 
     return { spreadName: spread.name, topicName: topic.name, cardReadings, synthesis, advice };
   }

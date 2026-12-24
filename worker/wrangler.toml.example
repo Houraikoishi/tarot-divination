@@ -1,0 +1,12 @@
+name = "moonlit-tarot-ai"
+main = "src/index.js"
+compatibility_date = "2026-12-24"
+
+[ai]
+binding = "AI"
+
+[vars]
+ALLOWED_ORIGIN = "https://houraikoishi.github.io"
+
+# 不要把神秘代码写进这个文件。
+# 部署后执行：npx wrangler secret put DIVINATION_CODE

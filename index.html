@@ -25,6 +25,11 @@
         </div>
 
         <div class="spread-options" role="radiogroup" aria-label="选择牌阵">
+          <button class="spread-card" type="button" data-spread="daily" role="radio" aria-checked="false">
+            <span class="spread-icon">✧</span>
+            <span class="spread-name">每日一牌</span>
+            <span class="spread-description">今日主题 · 今日提醒</span>
+          </button>
           <button class="spread-card selected" type="button" data-spread="time-flow" role="radio" aria-checked="true">
             <span class="spread-icon">☽</span>
             <span class="spread-name">时间流</span>
@@ -34,6 +39,36 @@
             <span class="spread-icon">✦</span>
             <span class="spread-name">行动建议</span>
             <span class="spread-description">现状 · 阻碍 · 建议</span>
+          </button>
+          <button class="spread-card" type="button" data-spread="choice" role="radio" aria-checked="false">
+            <span class="spread-icon">◇</span>
+            <span class="spread-name">二选一</span>
+            <span class="spread-description">选项 A · 选项 B · 综合建议</span>
+          </button>
+          <button class="spread-card" type="button" data-spread="love" role="radio" aria-checked="false">
+            <span class="spread-icon">♡</span>
+            <span class="spread-name">感情关系</span>
+            <span class="spread-description">我的状态 · 对方 · 发展趋势</span>
+          </button>
+          <button class="spread-card" type="button" data-spread="work" role="radio" aria-checked="false">
+            <span class="spread-icon">⚑</span>
+            <span class="spread-name">工作 / 求职</span>
+            <span class="spread-description">状态 · 优势 · 机会 · 建议</span>
+          </button>
+          <button class="spread-card" type="button" data-spread="monthly" role="radio" aria-checked="false">
+            <span class="spread-icon">◌</span>
+            <span class="spread-name">月度趋势</span>
+            <span class="spread-description">主题 · 机会 · 阻碍 · 建议</span>
+          </button>
+          <button class="spread-card" type="button" data-spread="horseshoe" role="radio" aria-checked="false">
+            <span class="spread-icon">⌒</span>
+            <span class="spread-name">马蹄牌阵</span>
+            <span class="spread-description">过去 · 现在 · 未来 · 结果</span>
+          </button>
+          <button class="spread-card" type="button" data-spread="celtic" role="radio" aria-checked="false">
+            <span class="spread-icon">✦</span>
+            <span class="spread-name">凯尔特十字</span>
+            <span class="spread-description">十张牌的完整分析</span>
           </button>
         </div>
 
@@ -71,6 +106,9 @@
         <textarea id="question-input" maxlength="240" rows="4" placeholder="例如：我最近是否适合寻找新的工作机会？"></textarea>
         <div class="field-footer"><span>问题越具体，越容易找到与你有关的提醒。</span><span id="question-count">0 / 240</span></div>
 
+        <label class="question-label access-code-label" for="access-code">神秘代码（接入 AI 后使用）</label>
+        <input id="access-code" class="access-code-input" type="password" maxlength="80" autocomplete="off" placeholder="未配置 AI Worker 时可留空" />
+
         <button id="start-button" class="primary-button" type="button">开始洗牌 <span>→</span></button>
         <p class="form-hint" id="setup-message" role="status"></p>
         <button id="history-button" class="text-button history-button" type="button">查看占卜记录 <span id="history-count"></span></button>
@@ -92,7 +130,7 @@
         <div class="section-heading">
           <div>
             <p class="section-kicker">STEP 02</p>
-            <h2 id="draw-title">凭直觉选择三张牌</h2>
+            <h2 id="draw-title">凭直觉选择牌</h2>
           </div>
           <span class="step-mark">2 / 3</span>
         </div>
@@ -114,6 +152,7 @@
           <span>你的问题</span>
           <p id="result-question"></p>
         </div>
+        <p id="result-status" class="result-status" role="status"></p>
         <div id="result-context" class="reading-context"></div>
         <div id="reading-list" class="reading-list"></div>
         <div class="summary-block">
@@ -133,6 +172,8 @@
 
     <script src="cards.js"></script>
     <script src="interpreter.js"></script>
+    <script src="worker-config.js"></script>
+    <script src="ai-client.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

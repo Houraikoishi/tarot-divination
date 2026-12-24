@@ -15,6 +15,7 @@
   const drawPanel = document.querySelector('#draw-panel');
   const resultPanel = document.querySelector('#result-panel');
   const questionInput = document.querySelector('#question-input');
+  const accessCodeInput = document.querySelector('#access-code');
   const topicSelect = document.querySelector('#topic-select');
   const topicPicker = document.querySelector('#topic-picker');
   const topicPickerButton = document.querySelector('#topic-picker-button');
@@ -180,6 +181,9 @@
     state.drawnCards = [];
     state.drawnSlots = {};
     renderDrawGrid();
+    const spread = window.TarotInterpreter.spreads[state.spreadId];
+    document.querySelector('#draw-title').textContent = `凭直觉选择 ${spread.positions.length} 张牌`;
+    document.querySelector('.draw-instruction').textContent = `${spread.name}：${spread.description || '让视线停留在牌面上，点击你最有感觉的那一张。'}`;
     cardGrid.classList.remove('is-shuffling');
     void cardGrid.offsetWidth;
     cardGrid.classList.add('is-shuffling');
@@ -187,9 +191,9 @@
   }
 
   function renderDrawGrid() {
-    const slots = 12;
+    const slots = window.TarotInterpreter.spreads[state.spreadId].positions.length;
     cardGrid.innerHTML = '';
-    drawProgress.textContent = `已选择 ${state.drawnCards.length} / 3`;
+    drawProgress.textContent = `已选择 ${state.drawnCards.length} / ${slots}`;
     for (let index = 0; index < slots; index += 1) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -212,15 +216,16 @@
   }
 
   function drawCard(slotIndex) {
-    if (state.drawnCards.length >= 3 || state.drawnSlots[slotIndex]) return;
+    const cardCount = window.TarotInterpreter.spreads[state.spreadId].positions.length;
+    if (state.drawnCards.length >= cardCount || state.drawnSlots[slotIndex]) return;
     const source = state.deck.shift();
     if (!source) return;
     const card = { ...source, direction: randomInt(2) === 0 ? '正位' : '逆位' };
     state.drawnCards.push(card);
     state.drawnSlots[slotIndex] = { card, order: state.drawnCards.length - 1 };
     renderDrawGrid();
-    if (state.drawnCards.length === 3) {
-      drawProgress.textContent = '三张牌已经选好，正在整理牌面……';
+    if (state.drawnCards.length === cardCount) {
+      drawProgress.textContent = `${cardCount} 张牌已经选好，正在整理牌面……`;
       window.setTimeout(showResult, 520);
     }
   }
@@ -267,13 +272,42 @@
     };
   }
 
-  function showResult() {
-    const result = window.TarotInterpreter.interpret({
+  async function showResult() {
+    const localResult = window.TarotInterpreter.interpret({
       question: state.question,
       topicId: state.topicId,
       spreadId: state.spreadId,
       cards: state.drawnCards
     });
+    let result = localResult;
+    const resultStatus = document.querySelector('#result-status');
+    if (window.TarotAiClient?.enabled && accessCodeInput.value.trim()) {
+      resultStatus.textContent = '正在结合你的问题生成 AI 解读……';
+      try {
+        const spread = window.TarotInterpreter.spreads[state.spreadId];
+        const aiCards = state.drawnCards.map((card, index) => ({
+          ...card,
+          position: spread.positions[index]?.name || `第 ${index + 1} 张`,
+          focus: spread.positions[index]?.focus || ''
+        }));
+        result = await window.TarotAiClient.requestAiInterpretation({
+          accessCode: accessCodeInput.value.trim(),
+          question: state.question,
+          topicId: state.topicId,
+          topicName: window.TarotInterpreter.topics[state.topicId]?.name,
+          spreadId: state.spreadId,
+          spreadName: spread.name,
+          cards: aiCards
+        });
+        resultStatus.textContent = '本次使用 AI 解读。';
+      } catch (error) {
+        resultStatus.textContent = 'AI 暂时不可用，本次已切换为本地规则解读。';
+      }
+    } else if (window.TAROT_AI_CONFIG?.workerUrl && !accessCodeInput.value.trim()) {
+      resultStatus.textContent = '未输入神秘代码，本次使用本地规则解读。';
+    } else {
+      resultStatus.textContent = '本次使用本地规则解读。';
+    }
     const record = makeHistoryRecord(result);
     saveHistory(record);
     renderResult(result, state.question, state.drawnCards, record);
@@ -354,6 +388,7 @@
     state.topicId = 'general';
     state.topicOverride = false;
     questionInput.value = '';
+    accessCodeInput.value = '';
     setTopicPickerValue('auto');
     questionCount.textContent = '0 / 240';
     setupMessage.textContent = '';
