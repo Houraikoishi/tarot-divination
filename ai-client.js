@@ -13,8 +13,18 @@
         signal: controller.signal
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || `AI Worker 请求失败（${response.status}）`);
-      if (!data.cardReadings || !data.synthesis || !data.advice) throw new Error('AI Worker 返回格式不完整');
+      if (!response.ok) {
+        const error = new Error(data.error || `AI Worker 请求失败（${response.status}）`);
+        error.code = data.code || `HTTP_${response.status}`;
+        error.status = response.status;
+        throw error;
+      }
+      if (!data.cardReadings || !data.synthesis || !data.advice) {
+        const error = new Error('AI Worker 返回格式不完整');
+        error.code = 'INVALID_AI_RESPONSE';
+        error.status = response.status;
+        throw error;
+      }
       return data;
     } finally {
       window.clearTimeout(timeoutId);

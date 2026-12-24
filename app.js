@@ -304,6 +304,11 @@
         });
         resultStatus.textContent = '本次使用 AI 解读。';
       } catch (error) {
+        console.error('[塔罗 AI] 请求失败', {
+          message: error?.message || String(error),
+          code: error?.code || 'UNKNOWN',
+          status: error?.status || 0
+        });
         resultStatus.textContent = 'AI 暂时不可用，本次已切换为本地规则解读。';
       }
     } else if (window.TAROT_AI_CONFIG?.workerUrl && !accessCodeInput.value.trim()) {

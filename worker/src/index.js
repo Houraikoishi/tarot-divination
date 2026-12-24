@@ -66,18 +66,38 @@ export default {
     if (!question || !cards.length) return jsonResponse({ error: '缺少问题或牌面数据' }, 400, origin, allowedOrigin);
     const userPrompt = JSON.stringify({ question, topic: input.topicName || input.topicId || '综合问题', spread: input.spreadName || input.spreadId || '时间流', cards });
 
+    let response;
     try {
-      const response = await env.AI.run(MODEL, {
+      response = await env.AI.run(MODEL, {
         messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: userPrompt }],
         max_tokens: MAX_OUTPUT_TOKENS,
         temperature: 0.7
       });
-      const raw = response?.response || response?.result?.response || '';
-      const parsed = JSON.parse(String(raw).replace(/^```json\s*|```$/g, '').trim());
-      return jsonResponse(normalizeResult(parsed, cards, {
-        topicName: input.topicName || input.topicId || '综合问题',
-        spreadName: input.spreadName || input.spreadId || '时间流'
-      }), 200, origin, allowedOrigin);
-    } catch { return jsonResponse({ error: '大模型暂时无法生成解读' }, 502, origin, allowedOrigin); }
+    } catch (error) {
+      console.error('AI_RUN_FAILED', {
+        message: error?.message || String(error),
+        name: error?.name || 'Error',
+        stack: error?.stack || ''
+      });
+      return jsonResponse({ error: '大模型调用失败', code: 'AI_RUN_FAILED' }, 502, origin, allowedOrigin);
+    }
+
+    const raw = response?.response || response?.result?.response || '';
+    let parsed;
+    try {
+      parsed = JSON.parse(String(raw).replace(/^```json\s*|```$/g, '').trim());
+    } catch (error) {
+      console.error('AI_RESPONSE_PARSE_FAILED', {
+        message: error?.message || String(error),
+        rawLength: String(raw).length,
+        rawPreview: String(raw).slice(0, 300)
+      });
+      return jsonResponse({ error: '大模型返回格式无法解析', code: 'AI_RESPONSE_PARSE_FAILED' }, 502, origin, allowedOrigin);
+    }
+
+    return jsonResponse(normalizeResult(parsed, cards, {
+      topicName: input.topicName || input.topicId || '综合问题',
+      spreadName: input.spreadName || input.spreadId || '时间流'
+    }), 200, origin, allowedOrigin);
   }
 };
