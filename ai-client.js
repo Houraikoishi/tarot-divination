@@ -4,7 +4,7 @@
   async function requestAiInterpretation(payload) {
     if (!config.workerUrl) throw new Error('AI Worker 地址尚未配置');
     const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 20000);
+    const timeoutId = window.setTimeout(() => controller.abort(), 60000);
     try {
       const response = await fetch(config.workerUrl, {
         method: 'POST',
