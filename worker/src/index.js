@@ -1,4 +1,4 @@
-const MODEL = '@cf/qwen/qwen3.8-27b';
+const MODEL = '@cf/zai-org/glm-4.7-flash';
 const MAX_DAILY_CALLS_PER_INSTANCE = 5;
 const MAX_QUESTION_LENGTH = 240;
 const MAX_OUTPUT_TOKENS = 1200;
@@ -50,6 +50,44 @@ function normalizeResult(result, cards, meta) {
   };
 }
 
+function hasCompleteResultShape(value) {
+  return Boolean(
+    value &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    Array.isArray(value.cardReadings) &&
+    value.cardReadings.length > 0 &&
+    typeof value.synthesis === 'string' &&
+    value.synthesis.trim() &&
+    typeof value.advice === 'string' &&
+    value.advice.trim()
+  );
+}
+
+function parseModelResponse(value, depth = 0) {
+  if (depth > 6) throw new Error('响应包装层超过解析深度');
+  if (hasCompleteResultShape(value)) return value;
+
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    for (const key of ['response', 'result', 'content', 'output', 'text']) {
+      if (value[key] === undefined) continue;
+      try { return parseModelResponse(value[key], depth + 1); } catch {}
+    }
+    throw new Error('响应对象缺少 cardReadings、synthesis 或 advice');
+  }
+
+  if (typeof value !== 'string') throw new Error('模型响应不是对象或字符串');
+  const cleaned = value
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  const jsonStart = cleaned.indexOf('{');
+  const jsonEnd = cleaned.lastIndexOf('}');
+  if (jsonStart < 0 || jsonEnd <= jsonStart) throw new Error('响应中没有找到完整 JSON 对象');
+  return parseModelResponse(JSON.parse(cleaned.slice(jsonStart, jsonEnd + 1)), depth + 1);
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
@@ -86,26 +124,18 @@ export default {
     const raw = typeof rawValue === 'string' ? rawValue : JSON.stringify(rawValue);
     let parsed;
     try {
-      if (rawValue && typeof rawValue === 'object' && !Array.isArray(rawValue)) {
-        parsed = rawValue;
-      } else {
-        const cleaned = String(raw)
-          .replace(/<think>[\s\S]*?<\/think>/gi, '')
-          .replace(/^```(?:json)?\s*/i, '')
-          .replace(/\s*```$/i, '')
-          .trim();
-        const jsonStart = cleaned.indexOf('{');
-        const jsonEnd = cleaned.lastIndexOf('}');
-        if (jsonStart < 0 || jsonEnd <= jsonStart) throw new Error('响应中没有找到完整 JSON 对象');
-        parsed = JSON.parse(cleaned.slice(jsonStart, jsonEnd + 1));
-      }
+      parsed = parseModelResponse(rawValue);
     } catch (error) {
-      console.error('AI_RESPONSE_PARSE_FAILED', {
+      const shapeError = error?.message?.includes('缺少') || error?.message?.includes('解析深度');
+      const code = shapeError ? 'AI_RESPONSE_SHAPE_INVALID' : 'AI_RESPONSE_PARSE_FAILED';
+      const event = shapeError ? 'AI_RESPONSE_SHAPE_INVALID' : 'AI_RESPONSE_PARSE_FAILED';
+      console.error(event, {
         message: error?.message || String(error),
         rawLength: String(raw).length,
-        rawPreview: String(raw).slice(0, 300)
+        rawPreview: String(raw).slice(0, 300),
+        responseKeys: rawValue && typeof rawValue === 'object' ? Object.keys(rawValue) : []
       });
-      return jsonResponse({ error: '大模型返回格式无法解析', code: 'AI_RESPONSE_PARSE_FAILED' }, 502, origin, allowedOrigin);
+      return jsonResponse({ error: shapeError ? '大模型返回字段不完整' : '大模型返回格式无法解析', code }, 502, origin, allowedOrigin);
     }
 
     return jsonResponse(normalizeResult(parsed, cards, {
