@@ -82,18 +82,23 @@ export default {
       return jsonResponse({ error: '大模型调用失败', code: 'AI_RUN_FAILED' }, 502, origin, allowedOrigin);
     }
 
-    const raw = response?.response || response?.result?.response || '';
+    const rawValue = response?.response ?? response?.result?.response ?? response?.result ?? response;
+    const raw = typeof rawValue === 'string' ? rawValue : JSON.stringify(rawValue);
     let parsed;
     try {
-      const cleaned = String(raw)
-        .replace(/<think>[\s\S]*?<\/think>/gi, '')
-        .replace(/^```(?:json)?\s*/i, '')
-        .replace(/\s*```$/i, '')
-        .trim();
-      const jsonStart = cleaned.indexOf('{');
-      const jsonEnd = cleaned.lastIndexOf('}');
-      if (jsonStart < 0 || jsonEnd <= jsonStart) throw new Error('响应中没有找到完整 JSON 对象');
-      parsed = JSON.parse(cleaned.slice(jsonStart, jsonEnd + 1));
+      if (rawValue && typeof rawValue === 'object' && !Array.isArray(rawValue)) {
+        parsed = rawValue;
+      } else {
+        const cleaned = String(raw)
+          .replace(/<think>[\s\S]*?<\/think>/gi, '')
+          .replace(/^```(?:json)?\s*/i, '')
+          .replace(/\s*```$/i, '')
+          .trim();
+        const jsonStart = cleaned.indexOf('{');
+        const jsonEnd = cleaned.lastIndexOf('}');
+        if (jsonStart < 0 || jsonEnd <= jsonStart) throw new Error('响应中没有找到完整 JSON 对象');
+        parsed = JSON.parse(cleaned.slice(jsonStart, jsonEnd + 1));
+      }
     } catch (error) {
       console.error('AI_RESPONSE_PARSE_FAILED', {
         message: error?.message || String(error),
