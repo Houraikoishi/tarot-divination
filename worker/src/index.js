@@ -68,8 +68,16 @@ function parseModelResponse(value, depth = 0) {
   if (depth > 6) throw new Error('响应包装层超过解析深度');
   if (hasCompleteResultShape(value)) return value;
 
+  if (Array.isArray(value)) {
+    if (!value.length) throw new Error('响应数组为空');
+    for (const item of value) {
+      try { return parseModelResponse(item, depth + 1); } catch {}
+    }
+    throw new Error('响应数组中没有完整解读对象');
+  }
+
   if (value && typeof value === 'object' && !Array.isArray(value)) {
-    for (const key of ['response', 'result', 'content', 'output', 'text']) {
+    for (const key of ['response', 'result', 'choices', 'message', 'content', 'output', 'text']) {
       if (value[key] === undefined) continue;
       try { return parseModelResponse(value[key], depth + 1); } catch {}
     }
