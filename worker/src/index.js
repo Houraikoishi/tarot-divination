@@ -1,7 +1,7 @@
 const MODEL = '@cf/zai-org/glm-4.7-flash';
 const MAX_DAILY_CALLS_PER_INSTANCE = 5;
 const MAX_QUESTION_LENGTH = 240;
-const MAX_OUTPUT_TOKENS = 1200;
+const MAX_COMPLETION_TOKENS = 3000;
 const callsByDay = new Map();
 
 const SYSTEM_PROMPT = `你是一个温和、具体、克制的塔罗解读助手。你必须围绕用户的真实问题解读牌面，不要只复述通用牌义，也不要声称结果是确定的预言。
@@ -77,6 +77,9 @@ function parseModelResponse(value, depth = 0) {
   }
 
   if (value && typeof value === 'object' && !Array.isArray(value)) {
+    if (value.content === null && value.reasoning) {
+      throw new Error('模型只返回 reasoning，content 为空');
+    }
     for (const key of ['response', 'result', 'choices', 'message', 'content', 'output', 'text']) {
       if (value[key] === undefined) continue;
       try { return parseModelResponse(value[key], depth + 1); } catch {}
@@ -116,7 +119,7 @@ export default {
     try {
       response = await env.AI.run(MODEL, {
         messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: userPrompt }],
-        max_tokens: MAX_OUTPUT_TOKENS,
+        max_completion_tokens: MAX_COMPLETION_TOKENS,
         temperature: 0.7
       });
     } catch (error) {
@@ -134,16 +137,18 @@ export default {
     try {
       parsed = parseModelResponse(rawValue);
     } catch (error) {
+      const emptyContentError = error?.message?.includes('reasoning，content 为空');
       const shapeError = error?.message?.includes('缺少') || error?.message?.includes('解析深度');
-      const code = shapeError ? 'AI_RESPONSE_SHAPE_INVALID' : 'AI_RESPONSE_PARSE_FAILED';
-      const event = shapeError ? 'AI_RESPONSE_SHAPE_INVALID' : 'AI_RESPONSE_PARSE_FAILED';
+      const code = emptyContentError ? 'AI_EMPTY_CONTENT' : shapeError ? 'AI_RESPONSE_SHAPE_INVALID' : 'AI_RESPONSE_PARSE_FAILED';
+      const event = emptyContentError ? 'AI_EMPTY_CONTENT' : shapeError ? 'AI_RESPONSE_SHAPE_INVALID' : 'AI_RESPONSE_PARSE_FAILED';
       console.error(event, {
         message: error?.message || String(error),
         rawLength: String(raw).length,
         rawPreview: String(raw).slice(0, 300),
         responseKeys: rawValue && typeof rawValue === 'object' ? Object.keys(rawValue) : []
       });
-      return jsonResponse({ error: shapeError ? '大模型返回字段不完整' : '大模型返回格式无法解析', code }, 502, origin, allowedOrigin);
+      const errorMessage = emptyContentError ? '大模型没有返回最终内容' : shapeError ? '大模型返回字段不完整' : '大模型返回格式无法解析';
+      return jsonResponse({ error: errorMessage, code }, 502, origin, allowedOrigin);
     }
 
     return jsonResponse(normalizeResult(parsed, cards, {
